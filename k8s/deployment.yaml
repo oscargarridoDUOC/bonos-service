@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bonos-service
+  labels:
+    app: bonos-service
+spec:
+  # No definimos 'replicas' aquí porque el HPA (Autoescalador) las controlará después
+  selector:
+    matchLabels:
+      app: bonos-service
+  template:
+    metadata:
+      labels:
+        app: bonos-service
+    spec:
+      containers:
+        - name: bonos-service
+          # Los marcadores <ACCOUNT_ID> y <REGION> serán reemplazados por el pipeline (GitHub Actions)
+          image: <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/bonos-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8004
+          envFrom:
+            - secretRef:
+                name: casino-secrets   # Inyecta las variables del secreto
+          resources:
+            requests:
+              cpu: "50m"               # Obligatorio para el HPA
+            limits:
+              cpu: "250m"
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: 8004
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8004
+            initialDelaySeconds: 5
+            periodSeconds: 10
